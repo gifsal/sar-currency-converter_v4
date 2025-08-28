@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAR Currency Converter</title>
+    <!-- Use Tailwind CSS for modern styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+    </style>
+</head>
+<body>
+    <div class="w-full max-w-2xl bg-white rounded-xl shadow-2xl p-8 md:p-12 space-y-8">
+        <div class="text-center">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-gray-900 mb-2 tracking-tight">
+                SAR Number to Words Converter
+            </h1>
+            <p class="text-gray-500 text-sm md:text-base">
+                Convert a numeric value to its equivalent in Saudi Riyal currency words.
+            </p>
+        </div>
+
+        <div class="flex flex-col md:flex-row gap-4">
+            <div class="flex-1">
+                <label for="amountInput" class="block text-sm font-medium text-gray-700">Enter Amount (SAR)</label>
+                <div class="mt-1 relative rounded-md shadow-sm">
+                    <input type="text" id="amountInput" placeholder="e.g., 123.45"
+                        class="block w-full rounded-md border-gray-300 pl-4 pr-12 py-3 text-lg focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 ease-in-out sm:text-lg">
+                    <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                        <span class="text-gray-500 sm:text-sm">SAR</span>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-center md:items-end">
+                <button id="convertButton"
+                    class="w-full md:w-auto px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md shadow-lg transition-all duration-200 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                    Convert
+                </button>
+            </div>
+        </div>
+
+        <div id="outputContainer" class="mt-6 p-6 md:p-8 bg-gray-50 rounded-lg border border-gray-200">
+            <p class="text-sm font-medium text-gray-500 mb-2">Amount in Words:</p>
+            <p id="resultText" class="text-lg md:text-2xl font-semibold text-gray-800 break-words min-h-[1.5rem]"></p>
+        </div>
+    </div>
+
+    <script>
+        // Main function to convert a number to Saudi Riyal words.
+        function convertNumberToWordsSAR(amount) {
+            // Check for valid number input
+            if (isNaN(amount) || amount === null || amount.trim() === '') {
+                return 'Please enter a valid number.';
+            }
+
+            // Remove commas and trim whitespace
+            amount = amount.replace(/,/g, '').trim();
+            const [riyalPart, halalaPart] = amount.toString().split('.');
+
+            let result = [];
+            const riyalWords = convertToWords(parseInt(riyalPart, 10));
+            
+            // Handle the Riyal part
+            if (riyalWords !== 'Zero' && riyalWords !== '') {
+                result.push(riyalWords);
+                result.push(parseInt(riyalPart, 10) === 1 ? 'Riyal' : 'Riyals');
+            } else if (parseInt(riyalPart, 10) === 0) {
+                 result.push('Zero Riyals');
+            }
+
+            // Handle the Halala part if it exists
+            if (halalaPart !== undefined) {
+                // Pad the halala part to two digits
+                let paddedHalala = halalaPart.slice(0, 2).padEnd(2, '0');
+                const halalaNumber = parseInt(paddedHalala, 10);
+                if (halalaNumber > 0) {
+                    const halalaWords = convertToWords(halalaNumber);
+                    if (riyalWords !== 'Zero' && riyalWords !== '' && parseInt(riyalPart, 10) !== 0) {
+                        result.push('and');
+                    }
+                    result.push(halalaWords);
+                    result.push(halalaNumber === 1 ? 'Halala' : 'Halalas');
+                }
+            }
+            
+            // Return final result, or a message if nothing to convert
+            if (result.length === 0) {
+                return 'Please enter a valid amount.';
+            }
+            return result.join(' ').trim();
+        }
+
+        // Helper function to convert a number (up to 999,999,999,999) to words.
+        function convertToWords(num) {
+            if (num === 0) return 'Zero';
+            if (num < 0) return 'Negative ' + convertToWords(Math.abs(num));
+
+            const units = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+            const teens = ['', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+            const tens = ['', 'Ten', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+            const scales = ['', 'Thousand', 'Million', 'Billion', 'Trillion'];
+
+            let words = '';
+            let i = 0;
+
+            // Process the number in chunks of three digits
+            while (num > 0) {
+                const chunk = num % 1000;
+                if (chunk > 0) {
+                    let chunkWords = '';
+                    const hundredPart = Math.floor(chunk / 100);
+                    const remainder = chunk % 100;
+
+                    if (hundredPart > 0) {
+                        chunkWords += units[hundredPart] + ' Hundred';
+                    }
+
+                    if (remainder > 0) {
+                        if (chunkWords !== '') {
+                            chunkWords += ' ';
+                        }
+                        if (remainder < 10) {
+                            chunkWords += units[remainder];
+                        } else if (remainder < 20) {
+                            chunkWords += teens[remainder - 10];
+                        } else {
+                            const tenPart = Math.floor(remainder / 10);
+                            const unitPart = remainder % 10;
+                            chunkWords += tens[tenPart];
+                            if (unitPart > 0) {
+                                chunkWords += ' ' + units[unitPart];
+                            }
+                        }
+                    }
+                    
+                    if (i > 0 && chunkWords !== '') {
+                         words = chunkWords + ' ' + scales[i] + ' ' + words;
+                    } else {
+                        words = chunkWords + ' ' + words;
+                    }
+                }
+                num = Math.floor(num / 1000);
+                i++;
+            }
+            return words.trim();
+        }
+
+        // Get DOM elements
+        const amountInput = document.getElementById('amountInput');
+        const convertButton = document.getElementById('convertButton');
+        const resultText = document.getElementById('resultText');
+
+        // Event listener for the convert button
+        convertButton.addEventListener('click', () => {
+            const amount = amountInput.value;
+            const words = convertNumberToWordsSAR(amount);
+            resultText.textContent = words;
+        });
+
+        // Optional: Add event listener for 'Enter' key press on the input field
+        amountInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                convertButton.click();
+            }
+        });
+    </script>
+</body>
+</html>
